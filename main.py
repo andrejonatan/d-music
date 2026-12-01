@@ -1,4 +1,5 @@
 import os
+import shutil
 import tempfile
 import uuid
 import yt_dlp
@@ -21,6 +22,25 @@ app.add_middleware(
 TEMP_DIR = tempfile.gettempdir()
 MAX_DURATION_SECONDS = 30 * 60  # Batas 30 menit agar aman di Render Free (512MB RAM)
 STANDARD_RESOLUTIONS = [144, 240, 360, 480, 720, 1080]
+
+
+def siapkan_cookies():
+    """Cari cookies.txt (Render Secret File atau lokal), salin ke temp karena yt-dlp menulis ke file cookies."""
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    for sumber in ("/etc/secrets/cookies.txt", os.path.join(base_dir, "cookies.txt")):
+        if os.path.exists(sumber):
+            tujuan = os.path.join(TEMP_DIR, "yt_cookies.txt")
+            shutil.copyfile(sumber, tujuan)
+            return tujuan
+    return None
+
+
+def opsi_dasar():
+    opts = {"quiet": True, "no_warnings": True, "noplaylist": True}
+    cookies = siapkan_cookies()
+    if cookies:
+        opts["cookiefile"] = cookies
+    return opts
 
 
 def hapus_file(path: str):
@@ -46,11 +66,7 @@ def info_video(url: str = Query(..., description="URL video YouTube")):
     if not url.strip():
         raise HTTPException(status_code=400, detail="URL YouTube wajib diisi!")
 
-    ydl_opts = {
-        "quiet": True,
-        "no_warnings": True,
-        "noplaylist": True,
-    }
+    ydl_opts = opsi_dasar()
 
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -104,12 +120,10 @@ def download_media(
         final_path = os.path.join(TEMP_DIR, f"{file_id}.mp3")
         media_type = "audio/mpeg"
         ext = "mp3"
-        ydl_opts = {
+        ydl_opts = opsi_dasar()
+        ydl_opts.update({
             "format": "bestaudio/best",
             "outtmpl": output_template,
-            "noplaylist": True,
-            "quiet": True,
-            "no_warnings": True,
             "postprocessors": [
                 {
                     "key": "FFmpegExtractAudio",
@@ -117,12 +131,13 @@ def download_media(
                     "preferredquality": "192",
                 }
             ],
-        }
+        })
     else:
         final_path = os.path.join(TEMP_DIR, f"{file_id}.mp4")
         media_type = "video/mp4"
         ext = "mp4"
-        ydl_opts = {
+        ydl_opts = opsi_dasar()
+        ydl_opts.update({
             "format": (
                 f"bestvideo[height<={quality}][ext=mp4]+bestaudio[ext=m4a]/"
                 f"bestvideo[height<={quality}]+bestaudio/"
@@ -131,10 +146,7 @@ def download_media(
             ),
             "outtmpl": output_template,
             "merge_output_format": "mp4",
-            "noplaylist": True,
-            "quiet": True,
-            "no_warnings": True,
-        }
+        })
 
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
