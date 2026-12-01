@@ -3,18 +3,43 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>d-music | YouTube to MP3</title>
+  <title>d-music | YouTube to MP3 &amp; MP4</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
   <div class="card">
     <h1>d-music</h1>
-    <p>Paste tautan YouTube di bawah untuk download MP3</p>
+    <p>Paste link YouTube di bawah untuk download MP3 atau MP4</p>
 
     <div class="input-group">
       <input type="text" id="ytUrl" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off">
-      <button id="btnDownload" onclick="downloadLagu()">Download MP3</button>
+      <button id="btnCheck" onclick="cekVideo()">Cek Video</button>
+    </div>
+
+    <div id="previewBox" class="preview hidden">
+      <img id="thumbImg" src="" alt="Thumbnail Video">
+      <div class="preview-info">
+        <h2 id="videoTitle"></h2>
+        <span id="videoMeta"></span>
+      </div>
+
+      <div class="options-group">
+        <div class="field">
+          <label for="formatSelect">Format</label>
+          <select id="formatSelect" onchange="toggleResolusi()">
+            <option value="mp3">MP3 (Audio)</option>
+            <option value="mp4">MP4 (Video)</option>
+          </select>
+        </div>
+
+        <div class="field hidden" id="qualityField">
+          <label for="qualitySelect">Resolusi</label>
+          <select id="qualitySelect"></select>
+        </div>
+      </div>
+
+      <button id="btnDownload" onclick="downloadMedia()">Download</button>
     </div>
 
     <div id="statusText" class="status"></div>
